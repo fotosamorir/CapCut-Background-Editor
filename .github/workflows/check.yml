@@ -1,0 +1,26 @@
+name: Check public distribution
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  synthetic-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -B check_release.py
+  clean-install:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated skill and public dependencies
+        run: python -B install.py --skill-home "$RUNNER_TEMP/codex-smoke/skills" --runtime-root "$RUNNER_TEMP/capcut-runtime"
+      - name: Verify installed model and transcribe synthetic silence
+        run: python -B tests/smoke_runtime.py "$RUNNER_TEMP/codex-smoke/skills/capcut-background-editing" "$RUNNER_TEMP"
